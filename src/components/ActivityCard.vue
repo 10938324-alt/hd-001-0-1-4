@@ -10,7 +10,7 @@ const props = defineProps({
   reviews: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['join', 'favorite', 'review', 'status', 'checkin', 'update-checkin'])
+const emit = defineEmits(['join', 'favorite', 'review', 'status', 'checkin', 'update-checkin', 'checkin-feedback'])
 
 const state = inject('boardState')
 
@@ -57,6 +57,10 @@ function handleCheckin(registrationId, status) {
 
 function handleUpdateCheckin(registrationId, status) {
   emit('update-checkin', props.activity.id, registrationId, status)
+}
+
+function handleDuplicateCheckin(registration) {
+  emit('checkin-feedback', `${registration.name} 已完成签到（${registration.checkinStatus}），不可重复操作`)
 }
 
 function getCheckinTagClass(status) {
@@ -155,7 +159,11 @@ function getCheckinTagClass(status) {
               <div class="reg-info">
                 <div class="reg-main">
                   <strong>{{ item.name }}</strong>
-                  <span :class="getCheckinTagClass(item.checkinStatus)">
+                  <span
+                    :class="getCheckinTagClass(item.checkinStatus)"
+                    :title="item.checkinStatus ? '点击查看' : ''"
+                    @click="item.checkinStatus && canCheckin && handleDuplicateCheckin(item)"
+                  >
                     {{ item.checkinStatus || '未签到' }}
                   </span>
                 </div>
@@ -169,10 +177,9 @@ function getCheckinTagClass(status) {
                   <button class="checkin-btn absent" type="button" @click="handleCheckin(item.id, '缺席')">缺席</button>
                 </template>
                 <template v-else>
-                  <select :value="item.checkinStatus" @change="handleUpdateCheckin(item.id, $event.target.value)">
-                    <option value="">取消签到</option>
-                    <option v-for="s in checkinStatuses" :key="s" :value="s">{{ s }}</option>
-                  </select>
+                  <button class="checkin-btn disabled" type="button" @click="handleDuplicateCheckin(item)">
+                    已完成签到
+                  </button>
                 </template>
               </div>
             </li>

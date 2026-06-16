@@ -509,6 +509,12 @@ summary {
   white-space: nowrap;
 }
 
+.checkin-tag.arrived,
+.checkin-tag.late,
+.checkin-tag.absent {
+  cursor: pointer;
+}
+
 .checkin-tag.pending {
   color: #6b7280;
   background: #f3f4f6;
@@ -575,6 +581,18 @@ summary {
 
 .checkin-btn.absent:hover {
   background: #fecaca;
+}
+
+.checkin-btn.disabled {
+  color: #6b7280;
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.checkin-btn.disabled:hover {
+  background: #f3f4f6;
 }
 
 .checkin-tip {

@@ -73,6 +73,10 @@ function onUpdateCheckin(activityId, registrationId, status) {
   flash(result.message)
 }
 
+function onCheckinFeedback(message) {
+  flash(message)
+}
+
 function onCreate(payload) {
   addActivity(payload)
   activeView.value = 'activities'
@@ -136,6 +140,7 @@ function onCreate(payload) {
           @status="updateActivityStatus"
           @checkin="onCheckin"
           @update-checkin="onUpdateCheckin"
+          @checkin-feedback="onCheckinFeedback"
         />
         <p v-if="!filteredActivities.length" class="empty panel">没有匹配的活动</p>
       </section>
