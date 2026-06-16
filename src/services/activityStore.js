@@ -2,6 +2,7 @@ const STORAGE_KEY = 'interest-board-state-v1'
 
 const activityTypes = ['羽毛球', '桌游', '骑行', '读书', '露营', '观影', '饭搭子']
 const statuses = ['招募中', '已满员', '已结束']
+const checkinStatuses = ['已到', '迟到', '缺席']
 
 const createId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`
 
@@ -64,6 +65,8 @@ const seedRegistrations = [
     contact: '13800000001',
     note: '中等水平',
     createdAt: '2026-06-13T12:00:00.000Z',
+    checkinStatus: null,
+    checkedInAt: null,
   },
   {
     id: 'reg-seed-2',
@@ -72,6 +75,8 @@ const seedRegistrations = [
     contact: 'grace@example.com',
     note: '',
     createdAt: '2026-06-13T14:20:00.000Z',
+    checkinStatus: null,
+    checkedInAt: null,
   },
   {
     id: 'reg-seed-3',
@@ -80,6 +85,38 @@ const seedRegistrations = [
     contact: '13900000002',
     note: '想玩勃艮第',
     createdAt: '2026-06-14T11:00:00.000Z',
+    checkinStatus: null,
+    checkedInAt: null,
+  },
+  {
+    id: 'reg-seed-4',
+    activityId: 'act-seed-3',
+    name: '小林',
+    contact: '13700000003',
+    note: '',
+    createdAt: '2026-06-08T10:00:00.000Z',
+    checkinStatus: '已到',
+    checkedInAt: '2026-06-10T18:55:00.000Z',
+  },
+  {
+    id: 'reg-seed-5',
+    activityId: 'act-seed-3',
+    name: '阿May',
+    contact: 'may@example.com',
+    note: '带朋友一起来',
+    createdAt: '2026-06-08T15:30:00.000Z',
+    checkinStatus: '迟到',
+    checkedInAt: '2026-06-10T19:15:00.000Z',
+  },
+  {
+    id: 'reg-seed-6',
+    activityId: 'act-seed-3',
+    name: '大刘',
+    contact: '13600000004',
+    note: '',
+    createdAt: '2026-06-09T09:00:00.000Z',
+    checkinStatus: '缺席',
+    checkedInAt: null,
   },
 ]
 
@@ -148,6 +185,8 @@ export function createRegistration(activityId, payload) {
     id: createId('reg'),
     activityId,
     createdAt: new Date().toISOString(),
+    checkinStatus: null,
+    checkedInAt: null,
     ...payload,
   }
 }
@@ -163,4 +202,4 @@ export function createReview(activityId, payload) {
   }
 }
 
-export { activityTypes, statuses }
+export { activityTypes, statuses, checkinStatuses }

@@ -17,3 +17,18 @@ export function nowLocalInputValue() {
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
   return date.toISOString().slice(0, 16)
 }
+
+export function isWithinCheckinWindow(meetupTime, hours = 1) {
+  if (!meetupTime) return false
+  const meetup = new Date(meetupTime).getTime()
+  const now = Date.now()
+  const windowMs = hours * 60 * 60 * 1000
+  return now >= meetup - windowMs && now <= meetup + windowMs
+}
+
+export function getMinutesUntilMeetup(meetupTime) {
+  if (!meetupTime) return 0
+  const meetup = new Date(meetupTime).getTime()
+  const now = Date.now()
+  return Math.round((meetup - now) / 60000)
+}

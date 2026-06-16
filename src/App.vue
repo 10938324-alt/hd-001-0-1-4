@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, provide, reactive, ref } from 'vue'
 import ActivityCard from './components/ActivityCard.vue'
 import ActivityForm from './components/ActivityForm.vue'
 import { activityTypes } from './services/activityStore'
@@ -18,7 +18,11 @@ const {
   addReview,
   getActivityMeta,
   getReviews,
+  checkInRegistration,
+  updateCheckinStatus,
 } = useBoard()
+
+provide('boardState', state)
 
 const activeView = ref('activities')
 const toast = ref('')
@@ -56,6 +60,16 @@ function onJoin(activityId, payload) {
 
 function onReview(activityId, payload) {
   const result = addReview(activityId, payload)
+  flash(result.message)
+}
+
+function onCheckin(activityId, registrationId, status) {
+  const result = checkInRegistration(activityId, registrationId, status)
+  flash(result.message)
+}
+
+function onUpdateCheckin(activityId, registrationId, status) {
+  const result = updateCheckinStatus(activityId, registrationId, status)
   flash(result.message)
 }
 
@@ -120,6 +134,8 @@ function onCreate(payload) {
           @join="onJoin"
           @review="onReview"
           @status="updateActivityStatus"
+          @checkin="onCheckin"
+          @update-checkin="onUpdateCheckin"
         />
         <p v-if="!filteredActivities.length" class="empty panel">没有匹配的活动</p>
       </section>

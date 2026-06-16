@@ -6,7 +6,7 @@ import {
   loadBoardState,
   saveBoardState,
 } from '../services/activityStore'
-import { isPast } from '../utils/date'
+import { isPast, isWithinCheckinWindow } from '../utils/date'
 
 export function useBoard() {
   const state = reactive(loadBoardState())
@@ -50,10 +50,24 @@ export function useBoard() {
     return Number((total / reviews.length).toFixed(1))
   }
 
+  function getCheckinStats(activityId) {
+    const regs = registrationsByActivity.value[activityId] || []
+    const total = regs.length
+    const arrived = regs.filter((r) => r.checkinStatus === '已到').length
+    const late = regs.filter((r) => r.checkinStatus === '迟到').length
+    const absent = regs.filter((r) => r.checkinStatus === '缺席').length
+    const unchecked = regs.filter((r) => !r.checkinStatus).length
+    const attended = arrived + late
+    const attendanceRate = total > 0 ? Math.round((attended / total) * 100) : 0
+    const absentRate = total > 0 ? Math.round((absent / total) * 100) : 0
+    return { total, arrived, late, absent, unchecked, attended, attendanceRate, absentRate }
+  }
+
   function getActivityMeta(activity) {
     const joined = getRegistrationCount(activity.id)
     const rating = getAverageRating(activity.id)
     const progress = Math.min(100, Math.round((joined / activity.capacity) * 100))
+    const checkinStats = getCheckinStats(activity.id)
     return {
       joined,
       rating,
@@ -62,6 +76,8 @@ export function useBoard() {
       isEnded: activity.status === '已结束' || isPast(activity.meetupTime),
       isDeadlinePast: isPast(activity.signupDeadline),
       isFavorite: state.favorites.includes(activity.id),
+      canCheckin: isWithinCheckinWindow(activity.meetupTime),
+      checkinStats,
     }
   }
 
@@ -138,6 +154,38 @@ export function useBoard() {
     return { ok: true, message: '评价已提交' }
   }
 
+  function checkInRegistration(activityId, registrationId, status) {
+    const activity = state.activities.find((item) => item.id === activityId)
+    if (!activity) return { ok: false, message: '活动不存在' }
+
+    if (!isWithinCheckinWindow(activity.meetupTime)) {
+      return { ok: false, message: '不在签到时间范围内（集合时间前后1小时内）' }
+    }
+
+    const registration = state.registrations.find((item) => item.id === registrationId)
+    if (!registration) return { ok: false, message: '报名记录不存在' }
+
+    if (registration.checkinStatus) {
+      return { ok: false, message: `${registration.name} 已签到（${registration.checkinStatus}），请勿重复操作` }
+    }
+
+    registration.checkinStatus = status
+    registration.checkedInAt = status === '缺席' ? null : new Date().toISOString()
+    return { ok: true, message: `${registration.name} 签到成功：${status}` }
+  }
+
+  function updateCheckinStatus(activityId, registrationId, status) {
+    const activity = state.activities.find((item) => item.id === activityId)
+    if (!activity) return { ok: false, message: '活动不存在' }
+
+    const registration = state.registrations.find((item) => item.id === registrationId)
+    if (!registration) return { ok: false, message: '报名记录不存在' }
+
+    registration.checkinStatus = status || null
+    registration.checkedInAt = status && status !== '缺席' ? new Date().toISOString() : null
+    return { ok: true, message: `已更新 ${registration.name} 的签到状态` }
+  }
+
   return {
     state,
     registrationsByActivity,
@@ -151,5 +199,8 @@ export function useBoard() {
     addReview,
     getActivityMeta,
     getReviews,
+    getCheckinStats,
+    checkInRegistration,
+    updateCheckinStatus,
   }
 }

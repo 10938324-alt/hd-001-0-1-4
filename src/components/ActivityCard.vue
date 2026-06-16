@@ -1,6 +1,7 @@
 <script setup>
-import { computed, reactive } from 'vue'
+import { computed, reactive, inject } from 'vue'
 import { formatDateTime } from '../utils/date'
+import { checkinStatuses } from '../services/activityStore'
 
 const props = defineProps({
   activity: { type: Object, required: true },
@@ -9,7 +10,18 @@ const props = defineProps({
   reviews: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['join', 'favorite', 'review', 'status'])
+const emit = defineEmits(['join', 'favorite', 'review', 'status', 'checkin', 'update-checkin'])
+
+const state = inject('boardState')
+
+const isOrganizer = computed(() => {
+  if (!state || !state.profile) return false
+  const profileName = state.profile.name.trim().toLowerCase()
+  const organizerName = props.activity.organizer.trim().toLowerCase()
+  return profileName && profileName === organizerName
+})
+
+const canCheckin = computed(() => props.meta.canCheckin && isOrganizer.value)
 
 const joinForm = reactive({
   name: '',
@@ -37,6 +49,22 @@ function submitJoin() {
 function submitReview() {
   emit('review', props.activity.id, { ...reviewForm })
   Object.assign(reviewForm, { activityRating: 5, organizerRating: 5, content: '' })
+}
+
+function handleCheckin(registrationId, status) {
+  emit('checkin', props.activity.id, registrationId, status)
+}
+
+function handleUpdateCheckin(registrationId, status) {
+  emit('update-checkin', props.activity.id, registrationId, status)
+}
+
+function getCheckinTagClass(status) {
+  if (!status) return 'checkin-tag pending'
+  if (status === '已到') return 'checkin-tag arrived'
+  if (status === '迟到') return 'checkin-tag late'
+  if (status === '缺席') return 'checkin-tag absent'
+  return 'checkin-tag'
 }
 </script>
 
@@ -114,15 +142,44 @@ function submitReview() {
         </div>
 
         <div class="list-block">
-          <h4>报名名单</h4>
+          <div class="list-block-header">
+            <h4>报名名单</h4>
+            <div v-if="meta.checkinStats && meta.checkinStats.total > 0" class="checkin-summary">
+              <span class="checkin-rate arrived">到场 {{ meta.checkinStats.attendanceRate }}%</span>
+              <span class="checkin-rate absent">缺席 {{ meta.checkinStats.absentRate }}%</span>
+            </div>
+          </div>
           <p v-if="!registrations.length" class="empty">暂无报名</p>
-          <ul v-else>
-            <li v-for="item in registrations" :key="item.id">
-              <strong>{{ item.name }}</strong>
-              <span>{{ item.contact }}</span>
-              <em v-if="item.note">{{ item.note }}</em>
+          <ul v-else class="registration-list">
+            <li v-for="item in registrations" :key="item.id" class="registration-item">
+              <div class="reg-info">
+                <div class="reg-main">
+                  <strong>{{ item.name }}</strong>
+                  <span :class="getCheckinTagClass(item.checkinStatus)">
+                    {{ item.checkinStatus || '未签到' }}
+                  </span>
+                </div>
+                <span class="reg-contact">{{ item.contact }}</span>
+                <em v-if="item.note" class="reg-note">{{ item.note }}</em>
+              </div>
+              <div v-if="canCheckin" class="checkin-actions">
+                <template v-if="!item.checkinStatus">
+                  <button class="checkin-btn arrived" type="button" @click="handleCheckin(item.id, '已到')">已到</button>
+                  <button class="checkin-btn late" type="button" @click="handleCheckin(item.id, '迟到')">迟到</button>
+                  <button class="checkin-btn absent" type="button" @click="handleCheckin(item.id, '缺席')">缺席</button>
+                </template>
+                <template v-else>
+                  <select :value="item.checkinStatus" @change="handleUpdateCheckin(item.id, $event.target.value)">
+                    <option value="">取消签到</option>
+                    <option v-for="s in checkinStatuses" :key="s" :value="s">{{ s }}</option>
+                  </select>
+                </template>
+              </div>
             </li>
           </ul>
+          <p v-if="canCheckin" class="checkin-tip">
+            📍 签到中：集合时间前后 1 小时内可进行签到核销
+          </p>
         </div>
 
         <div class="list-block">
